@@ -1,14 +1,25 @@
 {
-  "name": "Road to London · Garmin Marathon Dashboard",
+  "name": "GPFitness \u00b7 Running coach",
   "short_name": "GPFitness",
-  "description": "Personal marathon dashboard and weekly run checklist for London 2027.",
+  "description": "Personalised running plans, GPS tracking, analytics and coaching.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1521",
-  "theme_color": "#132c3d",
+  "background_color": "#F5F5F1",
+  "theme_color": "#F5F5F1",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "orientation": "portrait"
 }
