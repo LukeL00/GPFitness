@@ -1,4 +1,4 @@
-const CACHE = 'gpfitness-v3';
+const CACHE = 'gpfitness-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/app.css',
   './js/app.js', './js/nav.js', './js/store.js', './js/engine.js', './js/ui.js', './js/charts.js', './js/stats.js', './js/library.js',
   './js/screens/onboarding.js', './js/screens/home.js', './js/screens/plan.js', './js/screens/run.js', './js/screens/progress.js',
@@ -20,8 +20,10 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    // no-cache: always revalidate with the server so new releases show immediately
+    fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then(res => {
+        if (!res.ok) throw new Error(res.status);
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));
         return res;
