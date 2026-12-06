@@ -1,4 +1,4 @@
-const CACHE = 'gpfitness-v4';
+const CACHE = 'gpfitness-v5';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/app.css',
   './js/app.js', './js/nav.js', './js/store.js', './js/engine.js', './js/ui.js', './js/charts.js', './js/stats.js', './js/library.js',
   './js/screens/onboarding.js', './js/screens/home.js', './js/screens/plan.js', './js/screens/run.js', './js/screens/progress.js',
@@ -11,7 +11,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('gpfitness-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
