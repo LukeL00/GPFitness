@@ -1,4 +1,4 @@
-import { auth, store, newId } from '../store.js';
+import { store, newId, resetAll } from '../store.js';
 import { rerender, go } from '../nav.js';
 import { esc, icon, dist, distNum, U, toast, confirmSheet, sheet, closeSheet, download, pickFile, niceDate, $, $$ } from '../ui.js';
 import { fmtTime, parseTime, RACE_LABEL, RACE_DIST, DAY_NAMES, DAY_LONG, iso, addDays, parseISO, fmtPace } from '../engine.js';
@@ -11,11 +11,11 @@ const back = `<button class="iconbtn" onclick="history.back()" aria-label="Back"
 export const profile = {
   tab: 'profile',
   render() {
-    const s = store.get(), p = s.profile, u = auth.current(), t = totals(s.runs);
+    const s = store.get(), p = s.profile, t = totals(s.runs);
     const li = (href, ic, title, sub = '') => `<a class="li" href="${href}"><span class="ic">${icon(ic, 18)}</span><span class="tx"><b>${title}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${icon('chev', 18)}</a>`;
     return `<div class="screen">
       <div class="row gap" style="margin:8px 0 20px"><div class="avatar">${esc((p.name || '?')[0].toUpperCase())}</div>
-        <div class="grow"><h2>${esc(p.name)}</h2><div class="small muted">${esc(u?.email || '')}</div><div style="margin-top:6px"><span class="pill">${esc(GOAL_LABEL[p.goal] || 'No goal set')}</span></div></div>
+        <div class="grow"><h2>${esc(p.name)}</h2><div style="margin-top:6px"><span class="pill">${esc(GOAL_LABEL[p.goal] || 'No goal set')}</span></div></div>
         <a class="iconbtn" href="#/profile/edit" aria-label="Edit profile">${icon('edit', 18)}</a></div>
       <div class="grid3" style="margin-bottom:10px">
         <div class="stat"><span>Total</span><b>${distNum(t.km).toFixed(0)}</b><span>${U()}</span></div>
@@ -33,18 +33,14 @@ export const profile = {
         ${li('#/notifications', 'bell', 'Notifications', s.settings.notifications ? `Daily reminder ${s.settings.reminderTime}` : 'Off')}
         ${li('#/coach-settings', 'coach', 'AI coach', s.settings.coachKey ? 'Claude connected' : 'Built-in coach')}
         <div class="li"><span class="ic">${icon('progress', 18)}</span><span class="tx"><b>Units</b></span><div class="seg" style="width:130px" id="units"><button data-u="km" class="${U() === 'km' ? 'on' : ''}">km</button><button data-u="mi" class="${U() === 'mi' ? 'on' : ''}">mi</button></div></div>
-        ${li('#/subscription', 'spark', 'Subscription', 'Personal edition')}
       </div>
       <div class="section-title"><h3>Your data</h3></div>
       <div class="list">
         <button class="li" id="exp"><span class="ic">⬇️</span><span class="tx"><b>Export backup</b><small>Download all your data as a file</small></span></button>
         <button class="li" id="imp"><span class="ic">⬆️</span><span class="tx"><b>Restore from backup</b><small>Replace data on this device</small></span></button>
       </div>
-      <div class="section-title"><h3>Account</h3></div>
       <div class="list">
-        <button class="li" id="pw"><span class="ic">🔑</span><span class="tx"><b>Change password</b></span></button>
-        <button class="li" id="out"><span class="ic">↩️</span><span class="tx"><b>Log out</b></span></button>
-        <button class="li" id="delAcc"><span class="ic">🗑️</span><span class="tx"><b style="color:var(--danger)">Delete account</b><small>Removes your account and all data from this device</small></span></button>
+        <button class="li" id="reset"><span class="ic">🗑️</span><span class="tx"><b style="color:var(--danger)">Reset app</b><small>Erase your plan, runs and settings from this device</small></span></button>
       </div>
       <p class="small muted center">GPFitness · data stored on this device · <a class="linkbtn" href="./classic.html">Classic dashboard</a></p>
     </div>`;
@@ -57,11 +53,7 @@ export const profile = {
       if (!(await confirmSheet('Restore this backup?', 'Your current data on this device will be replaced by the backup.', 'Restore'))) return;
       try { store.importJSON(await f.text()); toast('Backup restored.', 'ok'); go('#/home'); } catch (e) { toast(e.message || 'Could not read that file.', 'err'); }
     };
-    $('#out', root).onclick = async () => { if (await confirmSheet('Log out?', 'Your data stays saved on this device.', 'Log out')) { auth.logOut(); go('#/welcome'); } };
-    $('#delAcc', root).onclick = async () => { if (await confirmSheet('Delete your account?', 'This permanently deletes your account, plan and every run on this device. Export a backup first if you want to keep anything.', 'Delete everything', true)) { auth.deleteAccount(); toast('Account deleted.'); go('#/welcome'); } };
-    $('#pw', root).onclick = () => sheet(`<h3>Change password</h3><label class="field"><span>Current password</span><input class="input" type="password" id="op" autocomplete="current-password"></label><label class="field"><span>New password</span><input class="input" type="password" id="np" autocomplete="new-password"></label><p class="err" id="pe"></p><button class="btn block" id="pgo">Update password</button>`, {
-      onMount(el) { el.querySelector('#pgo').onclick = async () => { try { await auth.changePassword(el.querySelector('#op').value, el.querySelector('#np').value); closeSheet(); toast('Password updated.', 'ok'); } catch (e) { el.querySelector('#pe').textContent = e.message; } }; },
-    });
+    $('#reset', root).onclick = async () => { if (await confirmSheet('Reset GPFitness?', 'This permanently erases your plan, every run and your settings on this device. Export a backup first if you want to keep anything.', 'Erase everything', true)) { resetAll(); toast('App reset.'); go('#/onboarding'); } };
   },
 };
 
@@ -297,11 +289,4 @@ export const coachSettings = {
   },
 };
 
-export const subscription = {
-  tab: 'profile',
-  render: () => `<div class="screen"><div class="topbar">${back}<h2>Subscription</h2></div>
-    <div class="card ink"><span class="pill">Active</span><h2 style="color:#fff;margin:12px 0 6px">GPFitness Personal</h2><p class="muted" style="margin:0">Every feature is unlocked. No subscription, no ads, no payment details.</p></div>
-    <div class="card">${['Personalised adaptive training plans', 'GPS run tracking with splits', 'Full analytics and race predictions', 'Workout library', 'Built-in coach + optional Claude AI coach', 'Race prep tools'].map(x => `<div class="kv"><span>${x}</span><b>✓</b></div>`).join('')}</div>
-    <p class="small muted center">Your data never leaves this device unless you export it or use the AI coach.</p></div>`,
-};
 void distNum; void dist; void parseISO; void fmtPace;
