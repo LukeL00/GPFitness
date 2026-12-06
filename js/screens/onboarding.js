@@ -1,59 +1,6 @@
-import { auth, store } from '../store.js';
+import { store } from '../store.js';
 import { esc, icon, toast, $, $$ } from '../ui.js';
 import { generatePlan, parseTime, fmtTime, RACE_LABEL, RACE_DIST, DAY_NAMES, DAY_LONG, predictTime, parseISO, daysBetween, iso, addDays } from '../engine.js';
-
-// ---------- welcome / auth ----------
-export const welcome = {
-  full: true, tabs: false,
-  render: () => `<div class="hero screen">
-    <div class="brand"><img src="./icon-192.png" alt=""> GPFitness</div>
-    <div>
-      <p class="tiny" style="margin-bottom:12px">Your running coach</p>
-      <h1>Train smarter.<br>Run <em>faster.</em></h1>
-      <p class="muted" style="font-size:17px;margin:16px 0 0">Personalised plans for every distance, GPS run tracking, real analytics and a coach that knows your training.</p>
-    </div>
-    <div class="stack">
-      <a class="btn block lime" href="#/signup">Create account</a>
-      <a class="btn block ghost" href="#/login">I already have an account</a>
-    </div></div>`,
-};
-
-function authForm(mode) {
-  const signup = mode === 'signup';
-  return {
-    full: true, tabs: false,
-    render: () => `<div class="screen">
-      <div class="topbar"><a class="iconbtn" href="#/welcome" aria-label="Back">${icon('back')}</a></div>
-      <h1>${signup ? 'Create your account' : 'Welcome back'}</h1>
-      <p class="muted" style="margin:8px 0 24px">${signup ? 'Your plan, runs and progress are saved to this account on this device.' : 'Log in to pick up your training where you left off.'}</p>
-      <form id="af" novalidate>
-        ${signup ? '<label class="field"><span>Name</span><input class="input" name="name" autocomplete="given-name" required></label>' : ''}
-        <label class="field"><span>Email</span><input class="input" name="email" type="email" autocomplete="email" inputmode="email" required></label>
-        <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="6" required></label>
-        <p class="err" id="aerr"></p>
-        <button class="btn block" type="submit">${signup ? 'Continue' : 'Log in'}</button>
-      </form>
-      <p class="center small muted" style="margin-top:18px">${signup ? 'Already have an account? <a class="linkbtn" href="#/login">Log in</a>' : 'New here? <a class="linkbtn" href="#/signup">Create an account</a>'}</p>
-    </div>`,
-    mount(root) {
-      const f = $('#af', root);
-      f.onsubmit = async e => {
-        e.preventDefault();
-        const btn = f.querySelector('button'); btn.disabled = true; btn.textContent = signup ? 'Creating…' : 'Logging in…';
-        try {
-          const data = Object.fromEntries(new FormData(f));
-          const u = signup ? await auth.signUp(data) : await auth.logIn(data);
-          store.load(u.id);
-          location.hash = store.get().profile.onboarded ? '#/home' : '#/onboarding';
-        } catch (err) {
-          $('#aerr', root).textContent = err.message; btn.disabled = false; btn.textContent = signup ? 'Continue' : 'Log in';
-        }
-      };
-    },
-  };
-}
-export const login = authForm('login');
-export const signup = authForm('signup');
 
 // ---------- onboarding ----------
 let draft = null, step = 0;
@@ -74,7 +21,7 @@ const opt = (key, val, title, sub = '') =>
 const needsRace = () => ['5k', '10k', 'half', 'marathon', 'faster'].includes(draft.goal);
 
 const STEPS = [
-  { id: 'about', title: 'Let’s get to know you', lead: 'Your coach uses this to set heart-rate zones and personalise advice. Age and gender are optional.',
+  { id: 'about', title: 'Welcome to GPFitness', lead: 'A few quick questions and your coach will build a plan around you. Age and gender are optional.',
     body: () => `<label class="field"><span>First name</span><input class="input" data-in="name" value="${esc(draft.name)}" autocomplete="given-name"></label>
       <div class="grid2"><label class="field"><span>Age (optional)</span><input class="input" data-in="age" type="number" inputmode="numeric" min="10" max="99" value="${esc(draft.age)}"></label>
       <label class="field"><span>Gender (optional)</span><select class="input" data-in="gender">${['', 'Female', 'Male', 'Non-binary', 'Prefer not to say'].map(g => `<option ${draft.gender === g ? 'selected' : ''} value="${g}">${g || '—'}</option>`).join('')}</select></label></div>

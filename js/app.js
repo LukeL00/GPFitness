@@ -1,7 +1,7 @@
-import { auth, store } from './store.js';
+import { store, localId } from './store.js';
 import { setRenderer } from './nav.js';
 import { icon, setUnitsSource, toast, todayISO } from './ui.js';
-import { welcome, login, signup, onboarding } from './screens/onboarding.js';
+import { onboarding } from './screens/onboarding.js';
 import { home, todaysWorkout } from './screens/home.js';
 import { planScreen, workoutScreen } from './screens/plan.js';
 import { tracker, manual, activity } from './screens/run.js';
@@ -9,15 +9,14 @@ import { progress, historyScreen } from './screens/progress.js';
 import { explore, libraryDetail } from './screens/explore.js';
 import { coach } from './screens/coach.js';
 import { race } from './screens/race.js';
-import { profile, editProfile, prefs, devices, notifications, coachSettings, subscription, showNotification } from './screens/profile.js';
+import { profile, editProfile, prefs, devices, notifications, coachSettings, showNotification } from './screens/profile.js';
 
 const ROUTES = [
-  ['/welcome', welcome, true], ['/login', login, true], ['/signup', signup, true],
   ['/onboarding', onboarding], ['/home', home], ['/plan', planScreen], ['/workout/:id', workoutScreen],
   ['/run', tracker], ['/run/:wid', tracker], ['/manual', manual], ['/manual/:wid', manual], ['/activity/:id', activity],
   ['/progress', progress], ['/history', historyScreen], ['/explore', explore], ['/library/:id', libraryDetail],
   ['/coach', coach], ['/race', race], ['/profile', profile], ['/profile/edit', editProfile], ['/prefs', prefs],
-  ['/devices', devices], ['/notifications', notifications], ['/coach-settings', coachSettings], ['/subscription', subscription],
+  ['/devices', devices], ['/notifications', notifications], ['/coach-settings', coachSettings],
 ];
 const TABS = [['home', 'Home', '#/home'], ['plan', 'Plan', '#/plan'], ['explore', 'Explore', '#/explore'], ['progress', 'Progress', '#/progress'], ['profile', 'Profile', '#/profile']];
 
@@ -27,11 +26,11 @@ nav.innerHTML = TABS.map(([k, l, h]) => `<a href="${h}" data-tab="${k}">${icon(k
 setUnitsSource(() => store.get()?.profile?.units || 'km');
 
 function match(path) {
-  for (const [pat, screen, pub] of ROUTES) {
+  for (const [pat, screen] of ROUTES) {
     const pp = pat.split('/'), xp = path.split('/');
     if (pp.length !== xp.length) continue;
     const params = {};
-    if (pp.every((seg, i) => seg.startsWith(':') ? (params[seg.slice(1)] = decodeURIComponent(xp[i]), true) : seg === xp[i])) return { screen, params, pub };
+    if (pp.every((seg, i) => seg.startsWith(':') ? (params[seg.slice(1)] = decodeURIComponent(xp[i]), true) : seg === xp[i])) return { screen, params };
   }
   return null;
 }
@@ -39,13 +38,10 @@ function match(path) {
 let current = null;
 function render() {
   const path = (location.hash.slice(1) || '/home').split('?')[0];
-  const user = auth.current();
-  if (user && (!store.get() || store.get() === null)) store.load(user.id);
-  let m = match(path);
+  if (!store.get()) store.load(localId());
+  const m = match(path);
   if (!m) { location.replace('#/home'); return; }
-  if (!user && !m.pub) { location.replace('#/welcome'); return; }
-  if (user && m.pub) { location.replace('#/home'); return; }
-  if (user && !store.get().profile.onboarded && m.screen !== onboarding) { location.replace('#/onboarding'); return; }
+  if (!store.get().profile.onboarded && m.screen !== onboarding) { location.replace('#/onboarding'); return; }
   if (current?.unmount && current !== m.screen) { try { current.unmount(); } catch { /* ignore */ } }
   current = m.screen;
   try {
@@ -88,14 +84,13 @@ window.addEventListener('error', e => { if (e.message && !/ResizeObserver/.test(
 window.addEventListener('unhandledrejection', e => toast(e.reason?.message || 'Something went wrong.', 'err'));
 
 // Boot
-const u = auth.current();
-if (u) store.load(u.id);
+store.load(localId());
 render();
 lastPath = location.hash.split('?')[0];
 
 // Reminder: shown on open after the reminder time if today's run isn't done.
 (function remind() {
-  const s = u && store.get(); if (!s || !s.settings.notifications || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const s = store.get(); if (!s || !s.settings.notifications || !('Notification' in window) || Notification.permission !== 'granted') return;
   const key = 'gpf:reminded'; if (localStorage.getItem(key) === todayISO()) return;
   const [h, m] = s.settings.reminderTime.split(':').map(Number), now = new Date();
   if (now.getHours() * 60 + now.getMinutes() < h * 60 + m) return;

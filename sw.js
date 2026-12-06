@@ -1,4 +1,4 @@
-const CACHE = 'gpfitness-v2';
+const CACHE = 'gpfitness-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/app.css',
   './js/app.js', './js/nav.js', './js/store.js', './js/engine.js', './js/ui.js', './js/charts.js', './js/stats.js', './js/library.js',
   './js/screens/onboarding.js', './js/screens/home.js', './js/screens/plan.js', './js/screens/run.js', './js/screens/progress.js',
