@@ -1,12 +1,43 @@
-# GPFitness · Road to London
+# GPFitness · Running coach
 
-Personal Garmin marathon dashboard for the London Marathon (24 April 2027), goal 3:45.
+A premium, mobile-first running coach that installs on your phone’s home screen. No build step and no dependencies: just static files you can host on GitHub Pages.
 
-- Running volume and Garmin marathon-prediction charts
-- 21-week training calendar (1 Dec 2026 → race day)
-- Weekly run checklist with progress bar, saved in the browser, plus export/import backup
-- Installable as a PWA (works offline)
+## Features
 
-## Use it
+- **Accounts & onboarding**: local sign-up/login (PBKDF2-hashed passwords), then a 9-step onboarding: ability, experience, weekly volume, recent race times, goal, target race and date, training days, location, injuries.
+- **Adaptive plan generator**: VDOT-based training paces; base, build, peak, taper and race-week phases; cutback weeks every 4th week; easy, recovery, long, tempo, interval, hill, fartlek, race-pace and strength sessions, each with distance, duration, pace, HR zone, warm-up, main set and cool-down. Injury-aware.
+- **Editable schedule**: move, skip, edit or delete sessions, add sessions on rest days, reschedule missed sessions, ease a week by 20%, or rebuild the plan from your latest runs.
+- **GPS run tracker**: live and average pace, speed, time, calories, a route trace, auto km splits with voice announcements, and pause/resume. It keeps the screen awake and recovers a run if the app is closed. Manual entry is available when GPS isn’t.
+- **Run summary**: route, pace chart, splits, and insights (negative split, target adherence, new PBs, comparison with recent runs).
+- **Analytics**: weekly and monthly distance, cumulative distance, pace trend, plan completion, consistency, a training-calendar heatmap, frequency, pace distribution, personal bests and race predictions.
+- **Workout library**: 31 sessions you can filter by type, distance, duration, difficulty and objective, then add to your plan.
+- **Coach**: a built-in coach that answers from your own data and can take actions (ease week, reschedule, rebuild). It can optionally use Claude with your own Anthropic API key.
+- **Race prep**: countdown, predicted vs goal time, even/negative/conservative pacing tables, taper view, race-week checklist, fuelling and hydration plan, and a pace calculator.
+- **Profile & settings**: stats, preferences, units (km/mi), notifications, Garmin history/GPX/CSV import, backup export/restore, password change and account deletion.
 
-Open `index.html`, or enable GitHub Pages (Settings → Pages → deploy from `main`, root) and add it to your home screen from Safari.
+All data is stored on the device (localStorage). Use **Profile → Export backup** regularly.
+
+The previous dashboard is still available at `classic.html`.
+
+## Install on iPhone
+
+1. Turn on GitHub Pages: in the repo, go to Settings → Pages, choose Deploy from a branch, then `main` and the root folder.
+2. Open `https://lukel00.github.io/GPFitness/` in Safari.
+3. Tap Share, then Add to Home Screen.
+
+## Structure
+
+```
+index.html            app shell
+css/app.css           design system
+js/app.js             router, nav, boot
+js/engine.js          VDOT, paces, plan generation, plan editing
+js/store.js           accounts + persistence
+js/stats.js           analytics
+js/charts.js          SVG charts
+js/ui.js              formatting, icons, sheets, toasts
+js/library.js         workout library
+js/screens/*.js       screens
+data/garmin-2026.json Garmin history for optional import
+sw.js                 offline cache
+```

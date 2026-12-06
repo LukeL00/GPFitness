@@ -1,5 +1,8 @@
-const CACHE = 'gpfitness-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'gpfitness-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/app.css',
+  './js/app.js', './js/nav.js', './js/store.js', './js/engine.js', './js/ui.js', './js/charts.js', './js/stats.js', './js/library.js',
+  './js/screens/onboarding.js', './js/screens/home.js', './js/screens/plan.js', './js/screens/run.js', './js/screens/progress.js',
+  './js/screens/explore.js', './js/screens/coach.js', './js/screens/race.js', './js/screens/profile.js', './data/garmin-2026.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -15,7 +18,7 @@ self.addEventListener('activate', e => {
 
 // Network first, fall back to cache so updates show up when online.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {
@@ -25,4 +28,9 @@ self.addEventListener('fetch', e => {
       })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
   );
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: 'window' }).then(list => list[0] ? list[0].focus() : clients.openWindow('./')));
 });
