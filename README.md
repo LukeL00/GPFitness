@@ -5,7 +5,7 @@ A premium, mobile-first running coach that installs on your phone’s home scree
 ## Features
 
 - **Onboarding**: no account needed. The app opens into a 9-step setup: ability, experience, weekly volume, recent race times, goal, target race and date, training days, location, injuries.
-- **Adaptive plan generator**: VDOT-based training paces; base, build, peak, taper and race-week phases; cutback weeks every 4th week; easy, recovery, long, tempo, interval, hill, fartlek, race-pace and strength sessions, each with distance, duration, pace, HR zone, warm-up, main set and cool-down. Injury-aware.
+- **Adaptive plan generator**: VDOT-based training paces; base, build, peak, taper and race-week phases; cutback weeks every 4th week; easy, recovery, long, tempo, interval, hill, fartlek, race-pace and one strength session a week, each with distance, duration, pace, HR zone, warm-up, main set and cool-down. Injury-aware.
 - **Editable schedule**: move, skip, edit or delete sessions, add sessions on rest days, reschedule missed sessions, ease a week by 20%, or rebuild the plan from your latest runs.
 - **GPS run tracker**: live and average pace, speed, time, calories, a route trace, auto km splits with voice announcements, and pause/resume. It keeps the screen awake and recovers a run if the app is closed. Manual entry is available when GPS isn’t.
 - **Run summary**: route, pace chart, splits, and insights (negative split, target adherence, new PBs, comparison with recent runs).

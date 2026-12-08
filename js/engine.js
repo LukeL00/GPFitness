@@ -200,7 +200,7 @@ export function generatePlan(profile, runs = [], opts = {}) {
     }
     if (profile.strength && !isRaceWeek) {
       const free = [0, 1, 2, 3, 4, 5, 6].filter(d => !sessions.some(s => s.day === d) && d !== (longDay + 6) % 7);
-      const pick = (free.length ? free : [0, 1, 2, 3, 4, 5, 6].filter(d => !sessions.some(s => s.day === d && s.type === 'long'))).slice(0, phase === 'Taper' ? 1 : 2);
+      const pick = (free.length ? free : [0, 1, 2, 3, 4, 5, 6].filter(d => !sessions.some(s => s.day === d && s.type === 'long'))).slice(0, 1); // one strength session a week
       pick.forEach(d => sessions.push({ day: d, type: 'strength', km: 0 }));
     }
     const ctx = { week: w + 1, phase, P, gp, profile, rk, progress: buildWeeks > 1 ? Math.min(1, w / (buildWeeks - 1)) : 1, kneeIssue, newRunner };

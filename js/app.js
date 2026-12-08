@@ -39,6 +39,22 @@ let current = null;
 function render() {
   const path = (location.hash.slice(1) || '/home').split('?')[0];
   if (!store.get()) store.load(localId());
+
+// One strength & conditioning session per week: trim extra planned ones from existing plans.
+(function oneStrengthPerWeek() {
+  const st = store.get();
+  if (!st?.plan || st.settings.strengthPerWeek === 1) return;
+  const seen = new Set();
+  st.plan.workouts = st.plan.workouts.filter(w => {
+    if (w.type !== 'strength') return true;
+    const wk = w.week ?? w.date.slice(0, 7);
+    if (w.status !== 'planned') { seen.add(wk); return true; }
+    if (seen.has(wk)) return false;
+    seen.add(wk); return true;
+  });
+  st.settings.strengthPerWeek = 1;
+  store.save();
+})();
   const m = match(path);
   if (!m) { location.replace('#/home'); return; }
   if (!store.get().profile.onboarded && m.screen !== onboarding) { location.replace('#/onboarding'); return; }
