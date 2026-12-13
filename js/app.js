@@ -43,6 +43,8 @@ function render() {
 // One strength & conditioning session per week: trim extra planned ones from existing plans.
 (function oneStrengthPerWeek() {
   const st = store.get();
+  // Freeze weekly distance targets on older plans.
+  if (st?.plan?.weeks?.some(w => w.plannedKm == null)) { st.plan.weeks.forEach(w => { if (w.plannedKm == null) w.plannedKm = w.targetKm; }); store.save(); }
   if (!st?.plan || st.settings.strengthPerWeek === 1) return;
   const seen = new Set();
   st.plan.workouts = st.plan.workouts.filter(w => {
