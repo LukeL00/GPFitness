@@ -50,6 +50,7 @@ export const planScreen = {
         <button class="btn ghost grow sm" id="ease">Make this week easier</button>
         <button class="btn ghost grow sm" id="regen">Rebuild plan</button>
       </div>
+      <button class="btn ghost block sm" id="addRace" style="margin-top:10px">+ Add a tune-up race</button>
     </div>`;
   },
   mount(root) {
@@ -75,6 +76,16 @@ export const planScreen = {
       }
     };
     root.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addSessionSheet(b.dataset.add));
+    $('#addRace', root).onclick = () => sheet(`<h3>Add a tune-up race</h3><p class="small muted">A half marathon or shorter race before your goal race. Races of 15 km+ replace that week’s long run.</p>
+      <label class="field"><span>Date</span><input class="input" type="date" id="trD" min="${todayISO()}" max="${s.plan.raceDate}"></label>
+      <label class="field"><span>Distance</span><div class="seg" id="trK">${[[5, '5K'], [10, '10K'], [16.1, '10 mi'], [21.1, 'Half']].map(([k, l], i) => `<button data-k="${k}" class="${i === 3 ? 'on' : ''}">${l}</button>`).join('')}</div></label>
+      <p class="err" id="trE"></p><button class="btn block" id="trGo">Add race</button>`, {
+      onMount(el) {
+        let km = 21.1;
+        el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { km = +b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === b)); });
+        el.querySelector('#trGo').onclick = () => { const d = el.querySelector('#trD').value; if (!d) return el.querySelector('#trE').textContent = 'Choose the race date.'; addTuneUpRace(d, km); closeSheet(); rerender(); };
+      },
+    });
   },
 };
 
@@ -93,9 +104,9 @@ export function rebuildPlan() {
 }
 
 function addSessionSheet(date) {
-  const types = ['easy', 'recovery', 'long', 'tempo', 'intervals', 'hills', 'strength'];
+  const types = ['easy', 'recovery', 'long', 'tempo', 'intervals', 'hills', 'race', 'strength'];
   sheet(`<h3>Add a session · ${esc(niceDate(date, { full: true }))}</h3>
-    <div class="row wrap gap-s" style="margin:10px 0 14px">${types.map((t, i) => `<button class="fchip ${i === 0 ? 'on' : ''}" data-t="${t}">${TYPE_META[t].label}</button>`).join('')}</div>
+    <div class="row wrap gap-s" style="margin:10px 0 14px">${types.map((t, i) => `<button class="fchip ${i === 0 ? 'on' : ''}" data-t="${t}">${t === 'race' ? 'Tune-up race' : TYPE_META[t].label}</button>`).join('')}</div>
     <label class="field" id="kmf"><span>Distance (km)</span><input class="input" id="addKm" type="number" inputmode="decimal" value="6" min="1" max="60" step="0.5"></label>
     <button class="btn block" id="addGo">Add to plan</button>
     <p class="small muted center">Or browse the <a class="linkbtn" href="#/explore" data-close>workout library</a></p>`, {
@@ -105,6 +116,7 @@ function addSessionSheet(date) {
       el.querySelector('#addGo').onclick = () => {
         const km = +el.querySelector('#addKm').value;
         if (type !== 'strength' && !(km > 0 && km <= 80)) return toast('Enter a distance between 1 and 80 km.', 'err');
+        if (type === 'race') { addTuneUpRace(date, km); closeSheet(); rerender(); return; }
         addWorkoutFromTemplate({ type, km, date });
         closeSheet(); toast('Session added.', 'ok'); rerender();
       };
@@ -217,3 +229,20 @@ function moveSheet(w) {
     },
   });
 }
+
+// A tune-up race (e.g. a half marathon) replaces that week's long run.
+function addTuneUpRace(date, km) {
+  const st = store.get(), vdot = st.plan?.vdot || estimateVdot(st.profile, st.runs);
+  const t = predictTime(vdot, km * 1000), main = st.plan?.raceKey === 'marathon' && km >= 15
+    ? `Race ${km} km as a hard but controlled effort — around ${fmtTime(t)} at your current fitness. Treat it as a long-run substitute and a fitness check; don’t empty the tank.`
+    : `Race ${km} km — predicted ${fmtTime(t)} at your current fitness. Start controlled and finish strong.`;
+  addWorkoutFromTemplate({ type: 'long', km, date, override: { type: 'race', name: km >= 21 && km <= 21.2 ? 'Half marathon (tune-up)' : `${km} km race (tune-up)`, pace: [t / km - 3, t / km + 3], zone: 4, distanceKm: km, durationMin: Math.round(t / 60), warmup: '10 min easy jog with a few strides; less if it’s a half or longer.', main, cooldown: 'Walk and jog 10 min, refuel and rehydrate. Easy running only for the next 2–3 days.' } });
+  let removed = null;
+  if (km >= 15) store.update(s => {
+    const mon = iso(mondayOf(parseISO(date))), sun = iso(addDays(mondayOf(parseISO(date)), 6));
+    const lr = s.plan.workouts.find(w => w.type === 'long' && w.status === 'planned' && w.date >= mon && w.date <= sun);
+    if (lr) { removed = lr.name; s.plan.workouts = s.plan.workouts.filter(w => w !== lr); }
+  });
+  toast(removed ? 'Race added — it replaces that week’s long run.' : 'Race added.', 'ok');
+}
+import { predictTime, fmtTime } from '../engine.js';

@@ -145,7 +145,7 @@ export function generatePlan(profile, runs = [], opts = {}) {
   const peakStart = Math.max(baseEnd, buildWeeks - Math.min(3, Math.round(buildWeeks * 0.25)));
 
   const startKm = Math.max(newRunner ? 8 : 10, profile.weeklyKm ?? ABILITY_KM[profile.ability] ?? 15, nDays * (newRunner ? 2 : 3));
-  const peakGoal = { '5k': 28, '10k': 38, half: 48, marathon: 62 }[rk] || startKm * 1.2;
+  const peakGoal = { '5k': 28, '10k': 38, half: 48, marathon: 66 }[rk] || startKm * 1.2;
   const growth = injured ? 1.07 : 1.1;
   const minPeak = { marathon: 40, half: 26, '10k': 18, '5k': 12 }[rk] || 0;
   const peakKm = Math.max(Math.min(Math.max(startKm * 1.15, peakGoal * (nDays / 5) ** 0.5), startKm * growth ** Math.max(1, buildWeeks * 0.7), 140), Math.min(minPeak, startKm * 1.12 ** Math.max(1, buildWeeks * 0.8)));
@@ -177,24 +177,25 @@ export function generatePlan(profile, runs = [], opts = {}) {
     if (isRaceWeek) {
       const raceDay = profile.raceDate ? dow(parseISO(profile.raceDate)) : longDay;
       const others = runDays.filter(d => d < raceDay - 1 || (d < raceDay && runDays.length <= 2));
-      others.slice(-3).forEach((d, i, arr) => sessions.push({ day: d, type: i === 0 && arr.length > 1 ? 'racepace' : 'easy', km: Math.min(6, Math.max(3, vol * 0.18)) }));
+      others.slice(-3).forEach((d, i, arr) => sessions.push({ day: d, type: i === 0 && arr.length > 1 ? 'racepace' : 'easy', km: i === 0 && arr.length > 1 ? ({ marathon: 8, half: 7 }[rk] || 6) : round05(Math.max(4, Math.min(8, vol * 0.25))) }));
       sessions.push({ day: raceDay, type: 'race', km: RACE_DIST[rk] / 1000 });
     } else {
       let nQ = nDays >= 4 ? 2 : nDays >= 3 ? 1 : 0;
       if (phase === 'Base') nQ = Math.min(nQ, 1);
+      if ((rk === 'marathon' || rk === 'half') && nDays <= 4) nQ = Math.min(nQ, 1); // keep ~80% easy
       if (phase === 'Taper') nQ = Math.min(nQ, 1);
       if (newRunner && w < 2) nQ = 0;
       const t = buildWeeks > 1 ? Math.min(1, w / Math.max(1, peakStart + 1)) : 1;
       let longTarget = longStart + (longPeak - longStart) * t;
       if (weeks[w].cutback) longTarget *= 0.8;
       if (isTaper) longTarget = longPeak * (vol / peakKm) * 0.9;
-      const longKm = round05(Math.min(longCap, vol * (rk === 'marathon' ? 0.62 : 0.55), Math.max(newRunner ? 3 : 5, vol * longFrac, longTarget)));
+      const longKm = round05(Math.min(longCap, vol * 0.55, Math.max(newRunner ? 3 : 5, vol * longFrac, longTarget)));
       sessions.push({ day: longDay, type: 'long', km: longKm });
       const others = runDays.filter(d => d !== longDay);
       const dist = d => Math.min(Math.abs(d - longDay), 7 - Math.abs(d - longDay));
       const qDays = [...others].sort((a, b) => dist(b) - dist(a)).slice(0, nQ).sort((a, b) => a - b);
       const qTypes = newRunner ? ['fartlek'] : qualityTypes(phase, rk, w, kneeIssue);
-      qDays.forEach((d, i) => sessions.push({ day: d, type: qTypes[i % qTypes.length], km: round05(Math.max(newRunner ? 4 : 6, vol * 0.2)) }));
+      qDays.forEach((d, i) => sessions.push({ day: d, type: qTypes[(i + (nQ === 1 ? w : 0)) % qTypes.length], km: round05(Math.max(newRunner ? 4 : 6, vol * 0.2)) }));
       const easyDays = others.filter(d => !qDays.includes(d));
       easyDays.forEach(d => sessions.push({ day: d, type: (d - longDay + 7) % 7 === 1 && nDays >= 5 ? 'recovery' : 'easy', km: 0, fill: true }));
     }

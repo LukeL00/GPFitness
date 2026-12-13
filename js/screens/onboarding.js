@@ -198,6 +198,7 @@ function summaryView(p, plan) {
       ${rk ? `<hr class="sep" style="border-color:rgba(255,255,255,.12)"><div class="row between"><span class="muted">${p.targetTime ? 'Goal time' : 'Predicted today'} · ${RACE_LABEL[rk]}</span><b style="font-size:20px">${fmtTime(p.targetTime || pred)}</b></div>` : ''}
     </div>
     <div class="card"><h3>Training phases</h3>${phases.map(ph => { const n = plan.weeks.filter(w => w.phase === ph).length; return `<div class="kv"><span>${ph}</span><b>${n} week${n > 1 ? 's' : ''}</b></div>`; }).join('')}</div>
+    ${rk === 'marathon' && p.daysPerWeek < 4 ? `<div class="warn-box" style="margin-bottom:14px">For a marathon, 4 runs a week is strongly recommended. With 3, your longest run tops out lower and more of the weekly load sits on the long run. You can change days in Profile → Training preferences.</div>` : ''}
     ${rk === 'marathon' && (p.weeklyKm ?? 0) < 20 ? `<div class="warn-box" style="margin-bottom:14px">You’re starting from a low weekly volume for a marathon. The plan builds gradually to protect you from injury — if a week feels too much, use “Make this week easier” and keep going.</div>` : ''}
     ${p.targetTime && pred && p.targetTime < pred * 0.93 ? `<div class="warn-box" style="margin-bottom:14px">Your goal is ambitious — about ${Math.round((1 - p.targetTime / pred) * 100)}% faster than your current predicted time. Race-pace sessions use your goal pace; easy runs stay at your current fitness so you recover properly.</div>` : ''}
     <button class="btn block lime" id="go">Start training</button></div>`;
