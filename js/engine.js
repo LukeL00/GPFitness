@@ -144,7 +144,10 @@ export function generatePlan(profile, runs = [], opts = {}) {
   const baseEnd = Math.max(1, Math.round(buildWeeks * 0.4));
   const peakStart = Math.max(baseEnd, buildWeeks - Math.min(3, Math.round(buildWeeks * 0.25)));
 
-  const startKm = Math.max(newRunner ? 8 : 10, profile.weeklyKm ?? ABILITY_KM[profile.ability] ?? 15, nDays * (newRunner ? 2 : 3));
+  // Current volume: what you said at setup, or what you've actually logged over the last 4 weeks if that's higher.
+  const since = iso(addDays(today, -28));
+  const loggedKm = runs.filter(r => r.date.slice(0, 10) >= since && r.date.slice(0, 10) < iso(today)).reduce((a, r) => a + r.km, 0) / 4;
+  const startKm = Math.max(newRunner ? 8 : 10, profile.weeklyKm ?? ABILITY_KM[profile.ability] ?? 15, loggedKm, nDays * (newRunner ? 2 : 3));
   const peakGoal = { '5k': 28, '10k': 38, half: 48, marathon: 66 }[rk] || startKm * 1.2;
   const growth = injured ? 1.07 : 1.1;
   const minPeak = { marathon: 40, half: 26, '10k': 18, '5k': 12 }[rk] || 0;
