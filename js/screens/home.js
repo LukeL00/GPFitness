@@ -2,7 +2,7 @@ import { store } from '../store.js';
 import { rerender } from '../nav.js';
 import { esc, icon, dist, dur, paceRange, workoutRow, niceDate, typeChip, toast, todayISO } from '../ui.js';
 import { ring } from '../charts.js';
-import { iso, addDays, parseISO, mondayOf, missedWorkouts, nextFreeDay, reschedule, RACE_LABEL, RACE_DIST, predictTime, DAY_NAMES, fmtTime } from '../engine.js';
+import { iso, addDays, parseISO, mondayOf, missedWorkouts, nextFreeDay, reschedule, RACE_LABEL, RACE_DIST, predictTime, DAY_NAMES, fmtTime, weekTarget } from '../engine.js';
 const predictLabel = s => fmtTime(s);
 import { weekStreak, currentWeek, daysTo, currentVdot } from '../stats.js';
 
@@ -29,7 +29,8 @@ export const home = {
     const weekRuns = s.runs.filter(r => r.date.slice(0, 10) >= mon && r.date.slice(0, 10) <= sun);
     const weekKm = weekRuns.reduce((a, r) => a + r.km, 0);
     const weekW = plan ? plan.workouts.filter(w => w.date >= mon && w.date <= sun && w.type !== 'strength') : [];
-    const plannedKm = weekW.filter(w => w.type !== 'race').reduce((a, w) => a + w.distanceKm, 0) || (wk ? wk.targetKm : 0);
+    const plannedKm = weekTarget(wk) || weekW.filter(w => w.type !== 'race').reduce((a, w) => a + w.distanceKm, 0);
+    const hit = plannedKm > 0 && weekKm >= plannedKm - 0.05;
     const doneCount = weekW.filter(w => w.status === 'done').length;
     const missed = plan ? missedWorkouts(plan) : [];
     const upcoming = plan ? plan.workouts.filter(w => w.date > t && w.status === 'planned').slice(0, 3) : [];
@@ -77,8 +78,8 @@ export const home = {
 
       <div class="grid2">
         <div class="card" style="margin:0;display:flex;align-items:center;gap:12px">
-          ${ring(plannedKm ? weekKm / plannedKm : 0, { size: 84, stroke: 9, label: `${Math.round(Math.min(999, plannedKm ? weekKm / plannedKm * 100 : 0))}%` })}
-          <div><div class="tiny">This week</div><b style="font-size:20px">${dist(weekKm)}</b><div class="small muted">of ${dist(plannedKm, 0)}</div></div>
+          ${ring(plannedKm ? weekKm / plannedKm : 0, { size: 84, stroke: 9, label: hit ? '✓' : `${Math.round(plannedKm ? weekKm / plannedKm * 100 : 0)}%` })}
+          <div><div class="tiny">This week</div><b style="font-size:20px">${dist(weekKm)}</b><div class="small ${hit ? '' : 'muted'}" style="${hit ? 'color:var(--ok);font-weight:700' : ''}">${hit ? (weekKm - plannedKm >= 0.5 ? `Target hit · +${dist(weekKm - plannedKm)}` : 'Target hit') : `of ${dist(plannedKm, 0)}`}</div></div>
         </div>
         <div class="grid2" style="gap:10px">
           <div class="stat"><span>Sessions</span><b>${doneCount}/${weekW.length}</b></div>

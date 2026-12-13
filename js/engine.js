@@ -215,6 +215,11 @@ export function generatePlan(profile, runs = [], opts = {}) {
     for (const { wo } of built) if (parseISO(wo.date) >= today) workouts.push(wo);
   }
   workouts.sort((a, b) => a.date.localeCompare(b.date));
+  // Fix each week's distance target at creation; later edits to sessions or runs never move it.
+  for (const wk of weeks) {
+    const km = workouts.filter(x => x.week === wk.index && x.type !== 'race').reduce((a, x) => a + (x.distanceKm || 0), 0);
+    wk.plannedKm = round05(km || wk.targetKm);
+  }
   return {
     id: uid(), createdAt: new Date().toISOString(), start: iso(start), vdot: +vdot.toFixed(1), raceKey: rk,
     raceDate: profile.raceDate || weeks[weeks.length - 1].raceDate || iso(addDays(start, nWeeks * 7 - 1)), weeks, workouts,
@@ -404,3 +409,6 @@ export function scaleWeek(plan, weekStartIso, factor) {
     }
   }
 }
+
+// The week's fixed distance target (set when the plan was built).
+export const weekTarget = wk => wk ? (wk.plannedKm ?? wk.targetKm ?? 0) : 0;

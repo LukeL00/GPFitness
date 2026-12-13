@@ -2,7 +2,7 @@ import { store, newId } from '../store.js';
 import { rerender, go } from '../nav.js';
 import { esc, icon, dist, dur, paceRange, workoutRow, niceDate, typeChip, toast, sheet, closeSheet, confirmSheet, zoneLabel, todayISO, $ } from '../ui.js';
 import { barChart } from '../charts.js';
-import { iso, addDays, parseISO, mondayOf, DAY_LONG, TYPE_META, reschedule, missedWorkouts, nextFreeDay, scaleWeek, zoneHr, generatePlan } from '../engine.js';
+import { iso, addDays, parseISO, mondayOf, DAY_LONG, TYPE_META, reschedule, missedWorkouts, nextFreeDay, scaleWeek, zoneHr, generatePlan, weekTarget } from '../engine.js';
 import { currentWeek } from '../stats.js';
 
 let viewWeek = null;
@@ -17,8 +17,8 @@ export const planScreen = {
     const wk = plan.weeks[viewWeek - 1];
     const start = parseISO(wk.start), t = todayISO();
     const wws = plan.workouts.filter(w => w.date >= wk.start && w.date <= iso(addDays(start, 6)));
-    const runKm = wws.filter(w => w.type !== 'race').reduce((a, w) => a + w.distanceKm, 0);
     const doneKm = s.runs.filter(r => r.date.slice(0, 10) >= wk.start && r.date.slice(0, 10) <= iso(addDays(start, 6))).reduce((a, r) => a + r.km, 0);
+    const runKm = weekTarget(wk), hit = runKm > 0 && doneKm >= runKm - 0.05;
     const missed = missedWorkouts(plan);
 
     const days = [0, 1, 2, 3, 4, 5, 6].map(i => {
@@ -28,7 +28,7 @@ export const planScreen = {
         ${ws.length ? ws.map(w => workoutRow(w, { showDate: false })).join('') : `<div class="rest-row">${icon('clock', 16)} Rest day <button class="linkbtn" style="margin-left:auto" data-add="${d}">+ Add</button></div>`}</div>`;
     }).join('');
 
-    const overview = barChart(plan.weeks.map(w => ({ label: String(w.index), value: w.targetKm, tip: `Week ${w.index} · ${w.phase} · ${w.targetKm} km`, color: w.index === viewWeek ? 'var(--ink)' : w.phase === 'Taper' || w.phase === 'Race week' ? 'var(--lime-d)' : w.cutback ? '#AFC0FF' : 'var(--accent)' })), { height: 110, highlightLast: false });
+    const overview = barChart(plan.weeks.map(w => ({ label: String(w.index), value: weekTarget(w), tip: `Week ${w.index} · ${w.phase} · ${weekTarget(w)} km`, color: w.index === viewWeek ? 'var(--ink)' : w.phase === 'Taper' || w.phase === 'Race week' ? 'var(--lime-d)' : w.cutback ? '#AFC0FF' : 'var(--accent)' })), { height: 110, highlightLast: false });
 
     return `<div class="screen">
       <div class="topbar"><h2>Training plan</h2><a class="iconbtn" href="#/prefs" aria-label="Plan settings">${icon('gear', 20)}</a></div>
@@ -41,8 +41,8 @@ export const planScreen = {
         <div class="center"><div class="tiny">${esc(wk.phase)}${wk.cutback ? ' · Cutback' : ''}</div><h3>Week ${wk.index} · ${parseISO(wk.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</h3></div>
         <button class="iconbtn" id="nextW" ${viewWeek >= plan.weeks.length ? 'disabled style="opacity:.3"' : ''} aria-label="Next week">${icon('chev', 18)}</button>
       </div>
-      <div class="card flat" style="margin-top:10px"><div class="row between small"><span>${dist(doneKm)} run</span><span class="muted">target ${dist(runKm || wk.targetKm, 0)}</span></div>
-        <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, doneKm / (runKm || wk.targetKm || 1) * 100)}%"></i></div></div>
+      <div class="card flat" style="margin-top:10px"><div class="row between small"><span>${dist(doneKm)} run</span>${hit ? `<span style="color:var(--ok);font-weight:700">✓ Target ${dist(runKm, 0)} hit${doneKm - runKm >= 0.5 ? ` · +${dist(doneKm - runKm)}` : ''}</span>` : `<span class="muted">target ${dist(runKm, 0)}</span>`}</div>
+        <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, doneKm / (runKm || 1) * 100)}%"></i></div></div>
 
       ${missed.length && cw && wk.index === cw.index ? `<button class="btn soft block sm" id="resched" style="margin-bottom:6px">Reschedule ${missed.length} missed session${missed.length > 1 ? 's' : ''}</button>` : ''}
       ${days}
@@ -83,6 +83,8 @@ export function rebuildPlan() {
     const t = todayISO();
     const kept = st.plan ? st.plan.workouts.filter(w => w.date < t || w.status !== 'planned') : [];
     const fresh = generatePlan(st.profile, st.runs);
+    const old = new Map((st.plan?.weeks || []).map(w => [w.start, weekTarget(w)])), thisMon = iso(mondayOf(new Date()));
+    for (const w of fresh.weeks) if (w.start <= thisMon && old.has(w.start)) w.plannedKm = old.get(w.start);
     const keepIds = new Set(kept.map(w => w.date + w.type));
     fresh.workouts = [...kept, ...fresh.workouts.filter(w => !keepIds.has(w.date + w.type))].sort((a, b) => a.date.localeCompare(b.date));
     st.plan = fresh;
