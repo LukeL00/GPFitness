@@ -190,7 +190,8 @@ export const workoutScreen = {
     if (un) un.onclick = () => { store.update(st => { const x = st.plan.workouts.find(y => y.id === id); x.status = 'planned'; }); rerender(); };
     $('#more', root).onclick = () => sheet(`<h3>${esc(w.name)}</h3>
       ${w.type !== 'strength' && w.type !== 'race' ? `<label class="field"><span>Distance (km)</span><input class="input" id="edKm" type="number" step="0.5" inputmode="decimal" value="${w.distanceKm}"></label><button class="btn block" id="edSave">Save distance</button><hr class="sep">` : ''}
-      <button class="btn ghost block" id="mvB">Move to another day</button>
+      ${w.type !== 'strength' && w.type !== 'race' ? '<button class="btn ghost block" id="tyB">Change session type</button>' : ''}
+      <button class="btn ghost block" id="mvB" style="margin-top:10px">Move to another day</button>
       <button class="btn block danger" id="delB" style="margin-top:10px">Delete session</button>`, {
       onMount(el) {
         const sv = el.querySelector('#edSave');
@@ -201,6 +202,8 @@ export const workoutScreen = {
           closeSheet(); toast('Session updated.', 'ok'); rerender();
         };
         el.querySelector('#mvB').onclick = () => { closeSheet(); setTimeout(() => moveSheet(w), 260); };
+        const ty = el.querySelector('#tyB');
+        if (ty) ty.onclick = () => { closeSheet(); setTimeout(() => typeSheet(w.type, t => { changeSessionType(w.id, t); toast(`Changed to ${TYPE_META[t].label.toLowerCase()}.`, 'ok'); rerender(); }), 260); };
         el.querySelector('#delB').onclick = async () => {
           closeSheet();
           if (await confirmSheet('Delete this session?', 'This removes it from your plan.', 'Delete', true)) { store.update(st => { st.plan.workouts = st.plan.workouts.filter(x => x.id !== id); }); toast('Session deleted.'); go('#/plan'); }
@@ -246,3 +249,23 @@ function addTuneUpRace(date, km) {
   toast(removed ? 'Race added — it replaces that week’s long run.' : 'Race added.', 'ok');
 }
 import { predictTime, fmtTime } from '../engine.js';
+
+// ---------- change a session's type ----------
+export const RUN_TYPES = ['easy', 'recovery', 'long', 'tempo', 'intervals', 'hills', 'fartlek', 'racepace'];
+export function typeSheet(current, onPick) {
+  sheet(`<h3>What kind of session?</h3>${RUN_TYPES.map(t => `<button class="opt ${t === current ? 'on' : ''}" data-ty="${t}"><span class="wbar" style="background:${TYPE_META[t].color};width:5px;height:28px;border-radius:4px"></span><b class="grow">${TYPE_META[t].label}</b><span class="tick">${icon('check', 14)}</span></button>`).join('')}`, {
+    onMount(el) { el.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { closeSheet(); if (b.dataset.ty !== current) onPick(b.dataset.ty); }); },
+  });
+}
+// Rebuild a planned session as a different type, keeping its date, status, distance and any linked run.
+export function changeSessionType(id, type, km) {
+  store.update(st => {
+    const i = st.plan?.workouts.findIndex(x => x.id === id); if (i == null || i < 0) return;
+    const old = st.plan.workouts[i], p = st.profile, vdot = st.plan.vdot || estimateVdot(p, st.runs);
+    const nw = buildWorkout({ type, km: km || old.distanceKm || 6, date: old.date, week: old.week, phase: old.phase, P: trainingPaces(vdot), gp: goalPace(p, vdot), profile: p, rk: raceKey(p), progress: 0.5 });
+    if (km) { nw.distanceKm = km; }
+    st.plan.workouts[i] = { ...nw, id: old.id, status: old.status, runId: old.runId, custom: old.custom };
+    const run = old.runId && st.runs.find(r => r.id === old.runId);
+    if (run) { if (run.name === old.name || run.name === TYPE_META[run.type]?.label) run.name = nw.name; run.type = type; }
+  });
+}

@@ -1,6 +1,7 @@
 import { store, localId } from './store.js';
 import { setRenderer } from './nav.js';
 import { icon, setUnitsSource, toast, todayISO } from './ui.js';
+import { parseTime, fmtTime } from './engine.js';
 import { onboarding } from './screens/onboarding.js';
 import { home, todaysWorkout } from './screens/home.js';
 import { planScreen, workoutScreen } from './screens/plan.js';
@@ -81,6 +82,14 @@ window.addEventListener('hashchange', () => {
   render();
   if (p !== lastPath && !p.startsWith('#/coach')) scrollTo(0, 0);
   lastPath = p;
+});
+
+// Time fields: normalise what was typed (5530, 55.30, 55 30) to 55:30 when leaving the field.
+document.addEventListener('focusout', e => {
+  const el = e.target;
+  if (!el.classList?.contains('time-in') || !el.value.trim()) return;
+  const sec = parseTime(el.value);
+  if (sec > 0) { el.value = fmtTime(sec); el.dispatchEvent(new Event('input', { bubbles: true })); }
 });
 
 // Tap-to-reveal chart tooltips

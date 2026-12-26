@@ -59,8 +59,8 @@ export const race = {
       <div class="card" id="calc">
         <div class="seg" style="margin-bottom:14px">${['5k', '10k', 'half', 'marathon', 'custom'].map(k => `<button data-d="${k}" class="${calc.dist === k ? 'on' : ''}">${k === 'custom' ? 'Other' : k === 'half' ? 'Half' : k === 'marathon' ? 'Full' : RACE_LABEL[k]}</button>`).join('')}</div>
         ${calc.dist === 'custom' ? `<label class="field"><span>Distance (km)</span><input class="input" id="cDist" type="number" inputmode="decimal" value="${calc.custom}"></label>` : ''}
-        <div class="grid2"><label class="field"><span>Finish time</span><input class="input" id="cTime" placeholder="h:mm:ss" inputmode="numeric" value="${esc(calc.time)}"></label>
-        <label class="field"><span>Pace per ${U()}</span><input class="input" id="cPace" placeholder="m:ss" inputmode="numeric" value="${esc(calc.pace)}"></label></div>
+        <div class="grid2"><label class="field"><span>Finish time</span><input class="input time-in" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" id="cTime" placeholder="h:mm:ss" value="${esc(calc.time)}"></label>
+        <label class="field"><span>Pace per ${U()}</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" id="cPace" placeholder="m:ss" value="${esc(calc.pace)}"></label></div>
         <div id="cOut" class="note-box">Enter a finish time or a pace.</div>
       </div>
     </div>`;

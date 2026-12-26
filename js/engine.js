@@ -378,7 +378,12 @@ export function fmtTime(sec) {
 }
 export function parseTime(str) {
   if (!str) return 0;
-  const p = String(str).trim().split(':').map(Number);
+  const t = String(str).trim();
+  if (/^\d{3,6}$/.test(t)) { // typed without separators: 5530 → 55:30, 14500 → 1:45:00
+    const sec = +t.slice(-2), min = +t.slice(-4, -2), hr = +(t.slice(0, -4) || 0);
+    return sec < 60 && min < 60 ? hr * 3600 + min * 60 + sec : 0;
+  }
+  const p = t.split(/\s*[:.,]\s*|\s+/).filter(x => x !== '').map(Number);
   if (p.some(isNaN)) return 0;
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60;
 }

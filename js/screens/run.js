@@ -4,6 +4,7 @@ import { esc, icon, dist, distNum, pace, paceRange, U, dur, niceDate, toast, con
 import { routeSvg, lineChart, barChart } from '../charts.js';
 import { fmtTime, fmtPace, parseTime, TYPE_META, iso, addDays } from '../engine.js';
 import { personalBests, sortedRuns } from '../stats.js';
+import { typeSheet, changeSessionType } from './plan.js';
 
 const ACTIVE = 'gpf:active-run';
 const hav = (a, b) => {
@@ -218,7 +219,7 @@ export const manual = {
         <div class="grid2"><label class="field"><span>Date</span><input class="input" type="date" name="date" max="${todayISO()}" value="${w && w.date <= todayISO() ? w.date : todayISO()}"></label>
         <label class="field"><span>Start time</span><input class="input" type="time" name="time" value="${new Date().toTimeString().slice(0, 5)}"></label></div>
         <div class="grid2"><label class="field"><span>Distance (${U()})</span><input class="input" name="dist" type="number" inputmode="decimal" step="0.01" min="0" value="${w?.distanceKm ? +distNum(w.distanceKm).toFixed(2) : ''}" placeholder="e.g. 5"></label>
-        <label class="field"><span>Duration</span><input class="input" name="dur" placeholder="h:mm:ss or mm:ss" inputmode="numeric"></label></div>
+        <label class="field"><span>Duration</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" name="dur" placeholder="e.g. 52:30 or 1:45:00"></label></div>
         <label class="field"><span>Run type</span><select class="input" name="type">${types.map(t => `<option value="${t}" ${(w ? w.type : 'easy') === t ? 'selected' : ''}>${TYPE_META[t].label}</option>`).join('')}</select></label>
         <div class="grid2"><label class="field"><span>Avg heart rate (optional)</span><input class="input" name="hr" type="number" inputmode="numeric" min="60" max="230"></label>
         <label class="field"><span>Effort 1–10 (optional)</span><input class="input" name="rpe" type="number" inputmode="numeric" min="1" max="10"></label></div>
@@ -279,7 +280,8 @@ export const activity = {
       <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${icon('back')}</button><span class="grow"></span><button class="iconbtn" id="del" aria-label="Delete run">${icon('trash', 18)}</button></div>
       ${isNew ? `<div class="card lime center"><div style="font-size:34px">🎉</div><h2>Run complete!</h2><p style="margin:6px 0 0">${w ? `${esc(w.name)} — ticked off your plan.` : 'Saved to your training log.'}</p></div>` : ''}
       <div class="tiny">${esc(niceDate(r.date.slice(0, 10), { full: true, year: true }))}${r.date.length > 10 ? ' · ' + r.date.slice(11, 16) : ''} · ${r.source === 'gps' ? 'GPS' : r.source === 'import' ? 'Imported' : 'Manual'}</div>
-      <h1 style="margin:6px 0 16px">${esc(r.name)}</h1>
+      <h1 style="margin:6px 0 10px">${esc(r.name)}</h1>
+      <div class="row gap" style="margin-bottom:16px">${typeChip(r.type)}<button class="linkbtn" id="chType">Change session type</button></div>
       ${r.track?.length > 1 ? `<div class="card" style="padding:8px">${routeSvg(r.track)}</div>` : ''}
       <div class="grid3" style="margin-bottom:14px">
         <div class="stat"><span>Distance</span><b>${distNum(r.km).toFixed(2)}</b><span>${U()}</span></div>
@@ -304,6 +306,15 @@ export const activity = {
   },
   mount(root, { id }) {
     $('#back', root).onclick = () => location.hash.includes('new=1') ? go('#/home') : history.back();
+    $('#chType', root).onclick = () => {
+      const r = store.get().runs.find(x => x.id === id);
+      typeSheet(r.type, t => {
+        const linked = r.workoutId && store.get().plan?.workouts.find(w => w.id === r.workoutId);
+        if (linked) changeSessionType(linked.id, t, +r.km.toFixed(1));
+        else store.update(st => { const x = st.runs.find(y => y.id === id); if (x.name === TYPE_META[x.type]?.label) x.name = TYPE_META[t].label; x.type = t; });
+        toast(`Changed to ${TYPE_META[t].label.toLowerCase()}.`, 'ok'); rerender();
+      });
+    };
     let rpe = store.get().runs.find(x => x.id === id)?.rpe;
     root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rpe = +b.dataset.r; root.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); });
     const sv = $('#saveN', root);

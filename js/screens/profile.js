@@ -69,7 +69,7 @@ export const editProfile = {
         <div class="grid2"><label class="field"><span>Weight (kg)</span><input class="input" name="weightKg" type="number" inputmode="decimal" value="${p.weightKg || ''}"></label>
         <label class="field"><span>Max heart rate</span><input class="input" name="maxHr" type="number" inputmode="numeric" placeholder="${p.age ? Math.round(208 - 0.7 * p.age) + ' (est.)' : 'optional'}" value="${p.maxHr || ''}"></label></div>
         <div class="tiny" style="margin:8px 0 10px">Best recent times</div>
-        <div class="grid2">${['5k', '10k', 'half', 'marathon'].map(k => `<label class="field"><span>${RACE_LABEL[k]}</span><input class="input" name="t_${k}" placeholder="h:mm:ss" inputmode="numeric" value="${p.bestTimes?.[k] ? fmtTime(p.bestTimes[k]) : ''}"></label>`).join('')}</div>
+        <div class="grid2">${['5k', '10k', 'half', 'marathon'].map(k => `<label class="field"><span>${RACE_LABEL[k]}</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" name="t_${k}" placeholder="h:mm:ss" inputmode="numeric" value="${p.bestTimes?.[k] ? fmtTime(p.bestTimes[k]) : ''}"></label>`).join('')}</div>
         <p class="err" id="pe"></p><button class="btn block">Save</button></form></div>`;
   },
   mount(root) {
@@ -100,7 +100,7 @@ export const prefs = {
           <label class="field" id="rdF" style="${p.goal === 'faster' ? '' : 'display:none'}"><span>Distance</span><select class="input" name="raceDistance">${['5k', '10k', 'half', 'marathon'].map(k => `<option value="${k}" ${p.raceDistance === k ? 'selected' : ''}>${RACE_LABEL[k]}</option>`).join('')}</select></label>
           <label class="field"><span>Race name</span><input class="input" name="raceName" value="${esc(p.raceName || '')}"></label>
           <div class="grid2"><label class="field"><span>Race date</span><input class="input" name="raceDate" type="date" min="${iso(addDays(new Date(), 7))}" value="${esc(p.raceDate || '')}"></label>
-          <label class="field"><span>Target time</span><input class="input" name="targetTime" placeholder="h:mm:ss" value="${p.targetTime ? fmtTime(p.targetTime) : ''}"></label></div></div>
+          <label class="field"><span>Target time</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" name="targetTime" placeholder="h:mm:ss" value="${p.targetTime ? fmtTime(p.targetTime) : ''}"></label></div></div>
         <div class="grid2"><label class="field"><span>Ability</span><select class="input" name="ability">${[['new', 'Brand new'], ['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced'], ['elite', 'Highly competitive']].map(([k, l]) => `<option value="${k}" ${p.ability === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="field"><span>Current km/week</span><input class="input" name="weeklyKm" type="number" inputmode="numeric" value="${p.weeklyKm ?? ''}"></label></div>
         <label class="field"><span>Running days (${p.daysPerWeek})</span><div class="daypick" id="pd">${DAY_NAMES.map((d, i) => `<button type="button" data-d="${i}" class="${(p.preferredDays || []).includes(i) ? 'on' : ''}">${d.slice(0, 2)}</button>`).join('')}</div></label>

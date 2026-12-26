@@ -39,7 +39,7 @@ const STEPS = [
       <label class="field"><span>Longest run in the last month (km, optional)</span><input class="input" type="number" inputmode="decimal" data-in="longestRecentKm" value="${esc(draft.longestRecentKm)}"></label>`,
     valid: () => '' },
   { id: 'times', title: 'Any recent race or time-trial results?', lead: 'From the last 6 months. Use h:mm:ss or mm:ss. Skip any you don’t have — we’ll estimate.',
-    body: () => ['5k', '10k', 'half', 'marathon'].map(k => `<label class="field"><span>${RACE_LABEL[k]}</span><input class="input" data-time="${k}" placeholder="${{ '5k': 'e.g. 27:30', '10k': 'e.g. 55:00', half: 'e.g. 1:59:00', marathon: 'e.g. 4:15:00' }[k]}" value="${draft.bestTimes[k] ? fmtTime(draft.bestTimes[k]) : ''}" inputmode="numeric"></label>`).join(''),
+    body: () => ['5k', '10k', 'half', 'marathon'].map(k => `<label class="field"><span>${RACE_LABEL[k]}</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" data-time="${k}" placeholder="${{ '5k': 'e.g. 27:30', '10k': 'e.g. 55:00', half: 'e.g. 1:59:00', marathon: 'e.g. 4:15:00' }[k]}" value="${draft.bestTimes[k] ? fmtTime(draft.bestTimes[k]) : ''}"></label>`).join(''),
     valid: () => {
       for (const [k, s] of Object.entries(draft.bestTimes)) {
         if (!s) continue;
@@ -55,7 +55,7 @@ const STEPS = [
     body: () => `${draft.goal === 'faster' ? `<label class="field"><span>Distance to get faster at</span><div class="seg" id="rdseg">${['5k', '10k', 'half', 'marathon'].map(k => `<button type="button" data-rd="${k}" class="${draft.raceDistance === k ? 'on' : ''}">${k === 'half' ? 'Half' : k === 'marathon' ? 'Full' : RACE_LABEL[k]}</button>`).join('')}</div></label>` : ''}
       <label class="field"><span>Race name (optional)</span><input class="input" data-in="raceName" placeholder="e.g. London Marathon" value="${esc(draft.raceName)}"></label>
       <label class="field"><span>Race date</span><input class="input" type="date" data-in="raceDate" min="${iso(addDays(new Date(), 7))}" value="${esc(draft.raceDate)}"></label>
-      <label class="field"><span>Target finish time (optional)</span><input class="input" data-target placeholder="h:mm:ss" value="${draft.targetTime ? fmtTime(draft.targetTime) : ''}" inputmode="numeric"></label>
+      <label class="field"><span>Target finish time (optional)</span><input class="input time-in" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" data-target placeholder="h:mm:ss" value="${draft.targetTime ? fmtTime(draft.targetTime) : ''}"></label>
       <div id="raceHint"></div>`,
     valid: () => {
       if (draft.raceDate) {
