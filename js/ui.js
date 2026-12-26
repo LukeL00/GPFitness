@@ -1,5 +1,6 @@
 // Shared UI helpers: escaping, formatting, icons, toasts and bottom sheets.
 import { TYPE_META, fmtPace, fmtTime, parseISO, iso, addDays } from './engine.js';
+import { store } from './store.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -79,7 +80,11 @@ export function workoutRow(w, { showDate = true } = {}) {
     <div class="wbody">
       ${showDate ? `<div class="wdate">${esc(niceDate(w.date))}</div>` : ''}
       <div class="wname">${esc(w.name)}</div>
-      <div class="wmeta">${w.distanceKm ? dist(w.distanceKm) + ' · ' : ''}${dur(w.durationMin)}${w.pace ? ' · ' + paceRange(w.pace) : ''}</div>
+      <div class="wmeta">${(() => {
+        const run = done && w.runId && store.get()?.runs.find(r => r.id === w.runId);
+        if (run) return `<b style="color:var(--ink)">${dist(run.km, 2)} · ${fmtTime(run.sec)} · ${pace(run.sec / run.km)}</b>`;
+        return `${w.distanceKm ? dist(w.distanceKm) + ' · ' : ''}${done ? '' : '~'}${dur(w.durationMin)}${w.pace ? ' · ' + paceRange(w.pace) : ''}`;
+      })()}</div>
     </div>
     <span class="wstate">${done ? icon('check', 18) : skipped ? 'Skipped' : icon('chev', 18)}</span></a>`;
 }
