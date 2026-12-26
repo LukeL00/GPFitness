@@ -1,6 +1,6 @@
 import { store, newId } from '../store.js';
 import { rerender, go } from '../nav.js';
-import { esc, icon, dist, distNum, pace, paceRange, U, dur, niceDate, toast, confirmSheet, todayISO, typeChip, $ } from '../ui.js';
+import { esc, icon, dist, distNum, pace, paceRange, U, dur, niceDate, toast, confirmSheet, todayISO, typeChip, sheet, closeSheet, $ } from '../ui.js';
 import { routeSvg, lineChart, barChart } from '../charts.js';
 import { fmtTime, fmtPace, parseTime, TYPE_META, iso, addDays } from '../engine.js';
 import { personalBests, sortedRuns } from '../stats.js';
@@ -277,11 +277,11 @@ export const activity = {
     const series = splits.map((sp, i) => ({ label: `${i + 1}`, value: sp, tip: `Km ${i + 1}: ${fmtPace(sp)}/km` }));
     const fastest = splits.length ? Math.min(...splits) : null;
     return `<div class="screen">
-      <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${icon('back')}</button><span class="grow"></span><button class="iconbtn" id="del" aria-label="Delete run">${icon('trash', 18)}</button></div>
+      <div class="topbar"><button class="iconbtn" id="back" aria-label="Back">${icon('back')}</button><span class="grow"></span><button class="iconbtn" id="editRun" aria-label="Edit run">${icon('edit', 18)}</button><button class="iconbtn" id="del" aria-label="Delete run">${icon('trash', 18)}</button></div>
       ${isNew ? `<div class="card lime center"><div style="font-size:34px">🎉</div><h2>Run complete!</h2><p style="margin:6px 0 0">${w ? `${esc(w.name)} — ticked off your plan.` : 'Saved to your training log.'}</p></div>` : ''}
       <div class="tiny">${esc(niceDate(r.date.slice(0, 10), { full: true, year: true }))}${r.date.length > 10 ? ' · ' + r.date.slice(11, 16) : ''} · ${r.source === 'gps' ? 'GPS' : r.source === 'import' ? 'Imported' : 'Manual'}</div>
       <h1 style="margin:6px 0 10px">${esc(r.name)}</h1>
-      <div class="row gap" style="margin-bottom:16px">${typeChip(r.type)}<button class="linkbtn" id="chType">Change session type</button></div>
+      <div class="row gap" style="margin-bottom:16px">${typeChip(r.type)}<button class="linkbtn" id="chType">Change session type</button><button class="linkbtn" id="editRun2">Edit time &amp; distance</button></div>
       ${r.track?.length > 1 ? `<div class="card" style="padding:8px">${routeSvg(r.track)}</div>` : ''}
       <div class="grid3" style="margin-bottom:14px">
         <div class="stat"><span>Distance</span><b>${distNum(r.km).toFixed(2)}</b><span>${U()}</span></div>
@@ -319,6 +319,8 @@ export const activity = {
     root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rpe = +b.dataset.r; root.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); });
     const sv = $('#saveN', root);
     if (sv) sv.onclick = () => { store.update(st => { const r = st.runs.find(x => x.id === id); r.rpe = rpe || null; r.notes = $('#notes', root).value.trim(); }); toast('Saved.', 'ok'); };
+    const openEdit = () => editRunSheet(id);
+    $('#editRun', root).onclick = openEdit; $('#editRun2', root).onclick = openEdit;
     $('#del', root).onclick = async () => {
       if (await confirmSheet('Delete this run?', 'It will be removed from your history and analytics. This can’t be undone.', 'Delete', true)) {
         store.update(st => { st.runs = st.runs.filter(x => x.id !== id); st.plan?.workouts.forEach(w => { if (w.runId === id) { w.status = 'planned'; delete w.runId; } }); });
@@ -355,4 +357,40 @@ function insights(r, w, s) {
   }
   if (!out.length) out.push(['👏', `Solid work — ${dist(r.km)} at ${fmtPace(avg)}/km. Every run counts towards your fitness.`]);
   return out;
+}
+
+// Edit a completed run's distance, time, date and heart rate.
+function editRunSheet(id) {
+  const r = store.get().runs.find(x => x.id === id); if (!r) return;
+  sheet(`<h3>Edit run</h3><form id="ef" novalidate>
+    <label class="field"><span>Name</span><input class="input" name="name" value="${esc(r.name)}"></label>
+    <div class="grid2"><label class="field"><span>Distance (${U()})</span><input class="input" name="dist" type="number" inputmode="decimal" step="0.01" value="${+distNum(r.km).toFixed(2)}"></label>
+    <label class="field"><span>Time</span><input class="input time-in" name="dur" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false" value="${fmtTime(r.sec)}"></label></div>
+    <div class="grid2"><label class="field"><span>Date</span><input class="input" type="date" name="date" max="${todayISO()}" value="${r.date.slice(0, 10)}"></label>
+    <label class="field"><span>Avg heart rate</span><input class="input" name="hr" type="number" inputmode="numeric" value="${r.hr || ''}"></label></div>
+    <p class="small muted center" id="epace"></p><p class="err" id="eerr"></p>
+    <button class="btn block" type="submit">Save changes</button></form>`, {
+    onMount(el) {
+      const f = el.querySelector('#ef'), prev = () => { const d = +f.dist.value, s = parseTime(f.dur.value), km = U() === 'mi' ? d * 1.609344 : d; el.querySelector('#epace').textContent = km > 0 && s > 0 ? `Average pace ${fmtPace(s / km, U())}/${U()}` : ''; };
+      f.dist.oninput = prev; f.dur.oninput = prev; prev();
+      f.onsubmit = e => {
+        e.preventDefault();
+        const err = el.querySelector('#eerr'), d = +f.dist.value, sec = parseTime(f.dur.value), km = U() === 'mi' ? d * 1.609344 : d;
+        if (!(km > 0 && km <= 250)) return err.textContent = 'Enter a distance greater than 0.';
+        if (!(sec > 0)) return err.textContent = 'Enter a time like 46:30 or 1:45:00.';
+        const p = sec / km;
+        if (p < 140 || p > 1200) return err.textContent = 'That pace doesn’t look right — check the distance and time.';
+        if (!f.date.value || f.date.value > todayISO()) return err.textContent = 'Choose a date that isn’t in the future.';
+        store.update(st => {
+          const x = st.runs.find(y => y.id === id);
+          const kmChanged = Math.abs(x.km - km) > 0.005;
+          x.name = f.name.value.trim() || x.name; x.km = +km.toFixed(3); x.sec = sec; x.hr = f.hr.value ? +f.hr.value : null;
+          x.date = f.date.value + (x.date.length > 10 ? x.date.slice(10) : '');
+          x.calories = Math.round((st.profile.weightKg || 70) * km * 1.03);
+          if (kmChanged) { x.splits = []; x.partial = null; } // old GPS splits no longer match
+        });
+        closeSheet(); toast('Run updated.', 'ok'); rerender();
+      };
+    },
+  });
 }
