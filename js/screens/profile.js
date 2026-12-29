@@ -145,7 +145,7 @@ export const devices = {
     return `<div class="screen"><div class="topbar">${back}<h2>Devices & imports</h2></div>
       <div class="list">
         <div class="li"><span class="ic">${icon('gps', 18)}</span><span class="tx"><b>Phone GPS</b><small id="gpsSt">Checking…</small></span><button class="btn sm ghost" id="gpsT">Test</button></div>
-        <div class="li"><span class="ic">${icon('watch', 18)}</span><span class="tx"><b>Garmin history (2026)</b><small>${s.devices.garminImported ? 'Imported ✓' : '37 runs from your Garmin export'}</small></span><button class="btn sm ${s.devices.garminImported ? 'ghost' : ''}" id="garmin" ${s.devices.garminImported ? 'disabled' : ''}>${s.devices.garminImported ? 'Done' : 'Import'}</button></div>
+        <div class="li"><span class="ic">${icon('watch', 18)}</span><span class="tx"><b>Garmin history file</b><small>${s.devices.garminImported ? 'Imported ✓' : 'Your saved garmin-2026 .json file'}</small></span><button class="btn sm ghost" id="garmin">Choose</button></div>
         <div class="li"><span class="ic">📍</span><span class="tx"><b>GPX file</b><small>From Garmin Connect, Coros, Suunto, Apple Watch exports</small></span><button class="btn sm ghost" id="gpx">Choose</button></div>
         <div class="li"><span class="ic">📄</span><span class="tx"><b>Garmin activities CSV</b><small>Garmin Connect → Activities → Export CSV</small></span><button class="btn sm ghost" id="csv">Choose</button></div>
       </div>
@@ -158,16 +158,15 @@ export const devices = {
       st.textContent = 'Locating…';
       navigator.geolocation.getCurrentPosition(p => { st.textContent = `Working · accuracy ±${Math.round(p.coords.accuracy)} m`; toast('GPS is working.', 'ok'); }, e => { st.textContent = e.code === 1 ? 'Permission denied' : 'Couldn’t get a fix'; toast('GPS test failed.', 'err'); }, { enableHighAccuracy: true, timeout: 15000 });
     };
-    const g = $('#garmin', root);
-    if (g && !g.disabled) g.onclick = async () => {
-      g.disabled = true; g.textContent = 'Importing…';
+    $('#garmin', root).onclick = async () => {
+      const f = await pickFile('.json,application/json'); if (!f) return;
       try {
-        const res = await fetch('./data/garmin-2026.json'); if (!res.ok) throw new Error();
-        const rows = await res.json();
+        const rows = JSON.parse(await f.text());
+        if (!Array.isArray(rows) || !rows.length || rows.some(r => !/^\d{4}-\d\d-\d\d$/.test(r.date) || !(r.km > 0) || !(r.sec > 0))) throw new Error();
         const n = addImported(rows.map(r => ({ id: newId(), date: r.date + 'T08:00', source: 'import', type: r.km >= 18 ? 'long' : 'easy', name: r.name, km: r.km, sec: r.sec, hr: r.hr, splits: [], track: [] })));
         store.update(s => { s.devices.garminImported = true; });
         toast(`Imported ${n} runs.`, 'ok'); rerender();
-      } catch { g.disabled = false; g.textContent = 'Import'; toast('Couldn’t load the Garmin file. Check your connection and try again.', 'err'); }
+      } catch { toast('That isn’t a Garmin history file this app can read.', 'err'); }
     };
     $('#gpx', root).onclick = async () => {
       const f = await pickFile('.gpx,application/gpx+xml'); if (!f) return;

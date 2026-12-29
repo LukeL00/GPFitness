@@ -39,6 +39,5 @@ js/motion.js          transitions (same file as Forge)
 js/ui.js              formatting, icons, sheets, toasts
 js/library.js         workout library
 js/screens/*.js       screens
-data/garmin-2026.json Garmin history for optional import
 sw.js                 offline cache
 ```

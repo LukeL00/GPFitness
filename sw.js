@@ -1,8 +1,8 @@
-const CACHE = 'gpfitness-v14';
+const CACHE = 'gpfitness-v15';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './css/app.css',
   './js/app.js', './js/nav.js', './js/motion.js', './js/store.js', './js/engine.js', './js/ui.js', './js/charts.js', './js/stats.js', './js/library.js',
   './js/screens/onboarding.js', './js/screens/home.js', './js/screens/plan.js', './js/screens/run.js', './js/screens/progress.js',
-  './js/screens/explore.js', './js/screens/coach.js', './js/screens/race.js', './js/screens/profile.js', './data/garmin-2026.json'];
+  './js/screens/explore.js', './js/screens/coach.js', './js/screens/race.js', './js/screens/profile.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
