@@ -1,6 +1,7 @@
 // Shared UI helpers: escaping, formatting, icons, toasts and bottom sheets.
 import { TYPE_META, fmtPace, fmtTime, parseISO, iso, addDays } from './engine.js';
 import { store } from './store.js';
+import { dressSheet } from './motion.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const $ = (sel, root = document) => root.querySelector(sel);
@@ -105,6 +106,7 @@ export function sheet(html, { onMount } = {}) {
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('open'));
   el.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
+  dressSheet(el);
   onMount && onMount(el.querySelector('.sheet'));
   return el;
 }

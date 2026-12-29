@@ -35,6 +35,7 @@ js/engine.js          VDOT, paces, plan generation, plan editing
 js/store.js           accounts + persistence
 js/stats.js           analytics
 js/charts.js          SVG charts
+js/motion.js          transitions (same file as Forge)
 js/ui.js              formatting, icons, sheets, toasts
 js/library.js         workout library
 js/screens/*.js       screens

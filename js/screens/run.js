@@ -1,4 +1,5 @@
 import { store, newId } from '../store.js';
+import { swapIcon, roll, still } from '../motion.js';
 import { rerender, go } from '../nav.js';
 import { esc, icon, dist, distNum, pace, paceRange, U, dur, niceDate, toast, confirmSheet, todayISO, typeChip, sheet, closeSheet, $ } from '../ui.js';
 import { routeSvg, lineChart, barChart } from '../charts.js';
@@ -127,7 +128,7 @@ function paint() {
     return;
   }
   if (T.state === 'countdown') return;
-  const lastSplit = T.splits.at(-1);
+  const lastSplit = T.splits.at(-1), was = el.dataset.state, wasKm = $('.tr-main .big-num', el)?.textContent;
   el.innerHTML = `<div class="row between"><span class="tiny" style="color:#A9ABB3">${T.state === 'paused' ? 'PAUSED' : w ? esc(w.name) : 'Free run'}</span><span class="gps-status ${T.gps === 'good' || T.gps === 'ok' ? 'good' : T.gps === 'bad' ? 'bad' : ''}"><i></i>${gpsTxt}</span></div>
     ${T.recovered ? '<div class="warn-box" style="margin-top:10px">We restored your unfinished run. Resume or finish it.</div>' : ''}
     <div class="tr-main"><div class="big-num">${distNum(km).toFixed(2)}</div><div class="muted">${U() === 'mi' ? 'miles' : 'kilometres'}</div></div>
@@ -146,6 +147,9 @@ function paint() {
         ? `<button class="main" id="trPause" aria-label="Pause">${icon('pause', 32)}</button>`
         : `<button class="stop" id="trStop" aria-label="Finish">${icon('stop', 28)}</button><button class="main" id="trResume" aria-label="Resume">${icon('play', 32)}</button>`}
     </div>`;
+  el.dataset.state = T.state;
+  if (was !== T.state) { swapIcon($('.tr-ctrl .main', el), T.state === 'paused' ? -50 : 0); swapIcon($('#trStop', el), 50); }
+  const kmEl = $('.tr-main .big-num', el); if (wasKm && wasKm !== kmEl.textContent) roll(kmEl, kmEl.textContent, wasKm);
   const p = $('#trPause', el); if (p) p.onclick = () => { T.acc = elapsed(); T.state = 'paused'; T.recovered = false; snapshot(); try { wakeLock?.release(); } catch { /* */ } paint(); };
   const r = $('#trResume', el); if (r) r.onclick = () => { T.resumedAt = Date.now(); T.state = 'running'; T.recovered = false; T.recent = []; T.last = null; if (watchId == null) startGps(); keepAwake(); paint(); };
   const s = $('#trStop', el); if (s) s.onclick = finish;
@@ -155,7 +159,7 @@ function countdown() {
   const el = document.getElementById('trk');
   T.state = 'countdown';
   let n = 3;
-  const show = () => { el.innerHTML = `<div style="flex:1;display:grid;place-items:center"><div class="big-num" style="font-size:160px;color:var(--lime)">${n}</div></div>`; };
+  const show = () => { el.innerHTML = `<div style="flex:1;display:grid;place-items:center"><div class="big-num" style="font-size:160px;color:var(--lime)">${n}</div></div>`; if (!still()) $('.big-num', el).animate([{ transform: 'scale(1.7)', opacity: 0, filter: 'blur(12px)' }, { transform: 'scale(.94)', opacity: 1, filter: 'blur(0)', offset: 0.3 }, { transform: 'none', offset: 0.4 }, { transform: 'none', offset: 0.85 }, { transform: 'scale(.7)', opacity: 0 }], { duration: 900, easing: 'ease-out' }); };
   show();
   // iOS only speaks after a user gesture: prime speech here.
   if (T.speak && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance('Starting'));

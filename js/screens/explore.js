@@ -1,4 +1,5 @@
 import { store } from '../store.js';
+import { genie } from '../motion.js';
 import { rerender, go } from '../nav.js';
 import { esc, icon, dist, dur, paceRange, typeChip, sheet, closeSheet, toast, todayISO, niceDate, $ } from '../ui.js';
 import { LIBRARY, GOALS, LEVELS } from '../library.js';
@@ -55,7 +56,7 @@ export const explore = {
             const k = b.dataset.k; F[k] = k === 'level' ? +b.dataset.v : b.dataset.v;
             el.querySelectorAll(`[data-k="${k}"]`).forEach(x => x.classList.toggle('on', x === b));
           });
-          el.querySelector('#apply').addEventListener('click', () => setTimeout(rerender, 200));
+          el.querySelector('#apply').addEventListener('click', () => { genie(el, $('#flt', root)); el.style.visibility = 'hidden'; setTimeout(rerender, 420); });
         },
       });
     };

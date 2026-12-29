@@ -1,4 +1,5 @@
 import { store } from '../store.js';
+import { step as slideStep, setText } from '../motion.js';
 import { esc, icon, toast, $, $$ } from '../ui.js';
 import { generatePlan, parseTime, fmtTime, RACE_LABEL, RACE_DIST, DAY_NAMES, DAY_LONG, predictTime, parseISO, daysBetween, iso, addDays } from '../engine.js';
 
@@ -104,7 +105,7 @@ export const onboarding = {
   mount(root) {
     const steps = visibleSteps();
     if (step >= steps.length) return runBuild(root);
-    const rerender = () => { root.innerHTML = this.render(); this.mount(root); };
+    const rerender = (dir = 0) => slideStep(root, dir, () => { root.innerHTML = this.render(); this.mount(root); });
     $$('[data-set]', root).forEach(b => b.onclick = () => {
       draft[b.dataset.set] = b.dataset.val;
       if (b.dataset.set === 'ability' && !draft.kmTouched) draft.weeklyKm = { new: 0, beginner: 10, intermediate: 25, advanced: 45, elite: 70 }[b.dataset.val];
@@ -135,11 +136,11 @@ export const onboarding = {
       rerender();
     });
     $$('[data-lim]', root).forEach(b => b.onclick = () => { const x = b.dataset.lim, i = draft.limitations.indexOf(x); i >= 0 ? draft.limitations.splice(i, 1) : draft.limitations.push(x); b.classList.toggle('on'); });
-    const back = $('#obBack', root); if (back) back.onclick = () => { step--; rerender(); };
+    const back = $('#obBack', root); if (back) back.onclick = () => { step--; rerender(-1); };
     $('#obNext', root).onclick = () => {
       const err = steps[step].valid();
       if (err) { $('#oberr', root).textContent = err; return; }
-      step++; rerender(); window.scrollTo(0, 0);
+      window.scrollTo(0, 0); step++; rerender(1);
     };
     raceHint(root);
   },
@@ -163,7 +164,7 @@ function buildingView() {
 
 async function runBuild(root) {
   const msgs = ['Analysing your fitness', 'Setting your training paces', 'Structuring your phases', 'Scheduling your sessions'];
-  for (const m of msgs) { $('#bs', root).textContent = m; await new Promise(r => setTimeout(r, 450)); }
+  for (const m of msgs) { setText($('#bs', root), m); await new Promise(r => setTimeout(r, 450)); }
   const st = store.get();
   const { kmTouched, ...answers } = draft; void kmTouched;
   const profile = {
